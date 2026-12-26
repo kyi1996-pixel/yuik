@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>상주 루프 · AI 관광 패스</title>
+<style>
+/*
+  디자인 콘셉트 후보 3가지:
+  1) 낙동강 자전거 도로 이정표 (딥 리버 그린 + 흰 화살표 + 거리 표기)
+  2) 곶감 말리는 덕장 나무 패 (따뜻한 감빛 오렌지 + 짙은 먹색)
+  3) 역무원 펀치형 사계절 여행 패스 (티켓 점선 + 스탬프 잉크)
+
+  선택: 1번(상주 자전거길·낙동강)에 2번(곶감 오렌지 포인트)과 3번(절취선 QR 패스·도장)을 결합한
+  "상주 루프 디지털 라이딩 패스".
+  배경은 강변의 맑은 햇살 톤(#F3F6F4), 다크모드는 밤의 경천섬(#0E1D1E).
+*/
+:root {
+  --bg: #F3F6F4;
+  --surface: #FFFFFF;
+  --surface-2: #E9EFEC;
+  --ink: #122324;
+  --ink-2: #486061;
+  --ink-3: #6C8283;
+  --line: rgba(18, 35, 36, 0.11);
+  --river: #0F4C4C;
+  --river-2: #1A6B6A;
+  --river-soft: #E0EFEF;
+  --persimmon: #E4572E;
+  --persimmon-soft: #FCEAE4;
+  --sky: #2577A6;
+  --sky-soft: #E3F0F8;
+  --gold: #C48A18;
+  --gold-soft: #FBF3DF;
+  --shadow: 0 10px 28px rgba(15, 45, 45, 0.08);
+  --radius: 20px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0D1A1B;
+    --surface: #152728;
+    --surface-2: #1D3435;
+    --ink: #ECF4F3;
+    --ink-2: #B0C7C6;
+    --ink-3: #7FA09F;
+    --line: rgba(236, 244, 243, 0.12);
+    --river: #3EB4AE;
+    --river-2: #58C8C2;
+    --river-soft: rgba(62, 180, 174, 0.16);
+    --persimmon: #F47A53;
+    --persimmon-soft: rgba(244, 122, 83, 0.18);
+    --sky: #65B2DE;
+    --sky-soft: rgba(101, 178, 222, 0.16);
+    --gold: #E4B14B;
+    --gold-soft: rgba(228, 177, 75, 0.16);
+    --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  line-height: 1.48;
+  overflow-x: hidden;
+}
+
+body {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* 상단 히어로 배너 (자전거길 이정표 무드) */
+.hero {
+  position: relative;
+  margin: 14px 0 16px;
+  padding: 22px 20px 20px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #0D4445 0%, #166564 58%, #227993 100%);
+  color: #FFFFFF;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.hero-bg-svg {
+  position: absolute;
+  right: -12px;
+  bottom: -10px;
+  width: 210px;
+  height: 150px;
+  opacity: 0.17;
+  pointer-events: none;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.route-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(4px);
+}
+
+.hero h1 {
+  font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 32px;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  margin: 10px 0 6px;
+  position: relative;
+  z-index: 1;
+}
+
+.hero p {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 560px;
+  position: relative;
+  z-index: 1;
+}
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+.hero-stat {
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 9px 10px;
+}
+
+.hero-stat .lbl {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.hero-stat .val {
+  font-family: "Barlow Condensed", "Pretendard", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 2px;
+  color: #FFFFFF;
+}
+
+/* 탭 전환 */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  background: var(--surface-2);
+  padding: 5px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+
+.tab-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.18s ease, color 0.18s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.tab-btn:active { transform: scale(0.96); }
+
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--river);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.07);
+}
+
+.panel { display: none; animation: fadeIn 0.22s ease; }
+.panel.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 720px) {
+  .grid-2 { grid-template-columns: 1fr 1fr; align-items: start; }
+  .hero h1 { font-size: 38px; }
+  .tab-btn { font-size: 14px; flex-direction: row; gap: 6px; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: 0 4px 16px rgba(15, 40, 40, 0.04);
+}
+
+.card + .card { margin-top: 14px; }
+.grid-2 > .card + .card { margin-top: 0; }
+
+.card-title {
+  font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 21px;
+  margin: 0 0 4px;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.card-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* 선택 칩 */
+.q-group { margin-bottom: 14px; }
+.q-group:last-of-type { margin-bottom: 16px; }
+
+.q-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  appearance: none;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chip:active { transform: scale(0.95); }
+
+.chip.selected {
+  border-color: var(--river);
+  background: var(--river-soft);
+  color: var(--river);
+  font-weight: 700;
+}
+
+.chip.warn.selected {
+  border-color: var(--persimmon);
+  background: var(--persimmon-soft);
+  color: var(--persimmon);
+}
+
+.btn-primary {
+  width: 100%;
+  appearance: none;
+  border: 0;
+  border-radius: 14px;
+  min-height: 50px;
+  padding: 12px 16px;
+  background: var(--persimmon);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.15s ease;
+  box-shadow: 0 8px 18px rgba(228, 87, 46, 0.28);
+}
+
+.btn-primary:active { transform: scale(0.98); filter: brightness(0.96); }
+
+.btn-secondary {
+  width: 100%;
+  appearance: none;
+  border: 1.5px solid var(--river);
+  border-radius: 14px;
+  min-height: 46px;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--river);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.btn-secondary:active { transform: scale(0.98); background: var(--river-soft); }
+
+/* AI 루트 타임라인 */
+.weather-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: var(--sky-soft);
+  color: var(--sky);
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.weather-banner.cold {
+  background: var(--persimmon-soft);
+  color: var(--persimmon);
+}
+
+.timeline {
+  position: relative;
+  padding-left: 26px;
+  margin: 0;
+  list-style: none;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 8px;
+  bottom: 8px;
+  width: 2.5px;
+  background: var(--river-soft);
+  border-radius: 4px;
+}
+
+.t-item {
+  position: relative;
+  padding: 0 0 16px;
+}
+
+.t-item:last-child { padding-bottom: 0; }
+
+.t-dot {
+  position: absolute;
+  left: -26px;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--river);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+
+.t-item.swapped .t-dot { background: var(--persimmon); }
+
+.t-time {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--river);
+}
+
+.t-item.swapped .t-time { color: var(--persimmon); }
+
+.t-place {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 2px 0;
+}
+
+.t-desc {
+  font-size: 13px;
+  color: var(--ink-2);
+  margin: 0;
+}
+
+.t-tag {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+
+.t-item.swapped .t-tag {
+  background: var(--persimmon-soft);
+  color: var(--persimmon);
+}
+
+.route-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.rs-box {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 9px 8px;
+  text-align: center;
+}
+
+.rs-box .k { font-size: 11px; color: var(--ink-3); }
+.rs-box .v { font-size: 14.5px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+
+/* QR 패스 티켓 */
+.ticket {
+  position: relative;
+  border-radius: 22px;
+  background: linear-gradient(155deg, #0E3F40 0%, #165B5B 100%);
+  color: #FFFFFF;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.ticket-top {
+  padding: 20px 20px 18px;
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.25);
+  position: relative;
+}
+
+.ticket-top::before, .ticket-top::after {
+  content: "";
+  position: absolute;
+  bottom: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+.ticket-top::before { left: -11px; }
+.ticket-top::after { right: -11px; }
+
+.ticket-code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.ticket-name {
+  font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 26px;
+  margin: 4px 0 6px;
+}
+
+.ticket-pts {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.ticket-pts .num {
+  font-family: "Barlow Condensed", "Pretendard", sans-serif;
+  font-size: 38px;
+  font-weight: 700;
+  color: #FFD166;
+  line-height: 1;
+}
+
+.ticket-bottom {
+  padding: 18px 20px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.qr-box {
+  width: 104px;
+  height: 104px;
+  flex: 0 0 104px;
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.coupon-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.coupon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  cursor: pointer;
+  min-height: 60px;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+  color: var(--ink);
+}
+
+.coupon:active { transform: scale(0.98); }
+
+.coupon.used {
+  opacity: 0.62;
+  border-style: dashed;
+}
+
+.coupon-info .name { font-size: 14.5px; font-weight: 800; }
+.coupon-info .meta { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+
+.coupon-badge {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--persimmon-soft);
+  color: var(--persimmon);
+}
+
+.coupon.used .coupon-badge {
+  background: var(--river-soft);
+  color: var(--river);
+}
+
+/* 📸 사진 3장 AI 릴스/여행리포트 */
+.upload-zone {
+  border: 2px dashed var(--river);
+  background: var(--river-soft);
+  border-radius: 18px;
+  padding: 18px 14px;
+  text-align: center;
+  cursor: pointer;
+  display: block;
+  transition: transform 0.12s ease;
+}
+
+.upload-zone:active { transform: scale(0.99); }
+
+.upload-zone strong {
+  display: block;
+  font-size: 15px;
+  color: var(--river);
+  margin-bottom: 4px;
+}
+
+.upload-zone span {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.upload-zone input[type="file"] { display: none; }
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.photo-slot {
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-3);
+  position: relative;
+}
+
+.photo-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.reel-preview {
+  border-radius: 18px;
+  background: linear-gradient(170deg, #102A2B 0%, #1F4E4F 52%, #E4572E 140%);
+  color: #FFFFFF;
+  padding: 18px;
+  margin-top: 14px;
+}
+
+.reel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  opacity: 0.85;
+  margin-bottom: 10px;
+}
+
+.reel-title {
+  font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 22px;
+  line-height: 1.25;
+  margin: 0 0 10px;
+}
+
+.reel-shots {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.reel-shot {
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+
+.reel-tags {
+  font-size: 12px;
+  color: #FFE0B5;
+  margin: 0 0 12px;
+}
+
+.reward-pop {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  display: none;
+}
+
+.reward-pop.show { display: block; animation: popIn 0.28s ease; }
+
+@keyframes popIn {
+  0% { transform: scale(0.92); opacity: 0; }
+  70% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* 4계절 스탬프 */
+.season-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.stamp-card {
+  appearance: none;
+  border: 2px dashed var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+  padding: 16px 12px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--ink);
+  font-family: inherit;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.stamp-card:active { transform: scale(0.96); }
+
+.stamp-card.done {
+  border-style: solid;
+  border-color: var(--persimmon);
+  background: var(--persimmon-soft);
+}
+
+.stamp-card .s-name {
+  font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 20px;
+}
+
+.stamp-card .s-desc {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.stamp-mark {
+  display: none;
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--persimmon);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 800;
+  transform: rotate(6deg);
+}
+
+.stamp-card.done .stamp-mark {
+  display: inline-block;
+  animation: stampLand 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes stampLand {
+  0% { transform: scale(1.6) rotate(-8deg); opacity: 0; }
+  100% { transform: scale(1) rotate(6deg); opacity: 1; }
+}
+
+.progress-wrap {
+  margin-top: 14px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  height: 12px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--river), var(--persimmon));
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.badge-box {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.badge-box.unlocked {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+/* 하단 고정 안내 링크 */
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+  background: rgba(243, 246, 244, 0.92);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+  z-index: 20;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bottom-bar { background: rgba(13, 26, 27, 0.92); }
+}
+
+.bottom-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  gap: 8px;
+}
+
+.bottom-link {
+  flex: 1;
+  text-align: center;
+  text-decoration: none;
+  background: var(--river);
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(12px);
+  background: #122324;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s ease;
+  z-index: 40;
+  white-space: nowrap;
+}
+
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.kpi {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 11px 12px;
+}
+.kpi .k { font-size: 11.5px; color: var(--ink-3); }
+.kpi .v { font-size: 16px; font-weight: 800; color: var(--river); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="hero">
+    <svg class="hero-bg-svg" viewBox="0 0 220 150" fill="none" stroke="white" stroke-width="4" stroke-linecap="round">
+      <circle cx="52" cy="108" r="28"/>
+      <circle cx="152" cy="108" r="28"/>
+      <path d="M52 108 L88 60 L132 60 L152 108"/>
+      <path d="M88 60 L106 108 L52 108"/>
+      <path d="M132 60 L126 42 L144 42"/>
+      <path d="M76 50 L98 50"/>
+      <path d="M12 138 Q60 120 110 136 T210 128" stroke-dasharray="6 8"/>
+    </svg>
+    <div class="hero-top">
+      <span class="route-badge">상주 AI캠프 A팀 · 관광활성화 시연용</span>
+      <span class="route-badge" id="heroBadge">명예 라이더 0/4</span>
+    </div>
+    <h1>상주 루프 (SANGJU LOOP)</h1>
+    <p>AI가 자전거·로컬 공간·사진 릴스·사계절을 하나로 이어, 청년이 찾고 머물고 네 번 다시 오게 만드는 관광 패스 플랫폼</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="lbl">보유 상주페이 리워드</div>
+        <div class="val" id="heroPoints">5,000P</div>
+      </div>
+      <div class="hero-stat">
+        <div class="lbl">사용한 로컬 쿠폰</div>
+        <div class="val" id="heroCoupons">0 / 3</div>
+      </div>
+      <div class="hero-stat">
+        <div class="lbl">완주한 계절</div>
+        <div class="val" id="heroSeasons">0 / 4</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="route" role="tab">AI 루트</button>
+    <button class="tab-btn" data-tab="pass" role="tab">QR 패스</button>
+    <button class="tab-btn" data-tab="photo" role="tab">사진→릴스</button>
+    <button class="tab-btn" data-tab="stamp" role="tab">4계절 도전</button>
+  </nav>
+
+  <!-- 탭 1: AI 맞춤 루트 -->
+  <section class="panel active" id="panel-route">
+    <div class="grid-2">
+      <div class="card">
+        <h2 class="card-title">10초 맞춤 코스 생성</h2>
+        <p class="card-sub">성향 3가지만 고르면 AI가 상주 동선과 오늘 날씨 대체 코스까지 바로 묶어요.</p>
+
+        <div class="q-group">
+          <div class="q-label">여행 일정</div>
+          <div class="chips" data-group="stay">
+            <button class="chip selected" data-val="1n2d">1박 2일 워케이션</button>
+            <button class="chip" data-val="day">당일치기 라이딩</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <div class="q-label">청년 취향</div>
+          <div class="chips" data-group="vibe">
+            <button class="chip selected" data-val="healing">감성 카페·힐링</button>
+            <button class="chip" data-val="active">낙동강 액티비티</button>
+            <button class="chip" data-val="local">곶감·로컬 체험</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <div class="q-label">오늘 날씨(AI 자동 전환)</div>
+          <div class="chips" data-group="weather">
+            <button class="chip selected" data-val="clear">맑음·라이딩 최적</button>
+            <button class="chip warn" data-val="cold">한파·비 (실내 자동 교체)</button>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="btnGenRoute">AI 맞춤 루트 다시 만들기</button>
+      </div>
+
+      <div class="card">
+        <div class="weather-banner" id="weatherBanner">
+          <span id="weatherText">맑음 · 경천섬~회상나루 자전거길 최적</span>
+          <span>AI LIVE</span>
+        </div>
+        <h2 class="card-title" id="routeTitle">낙동강 감성 1박 2일 루프</h2>
+        <p class="card-sub" id="routeSub">경천섬 뷰 카페와 로컬 한옥 스테이를 연결한 체류형 추천 코스</p>
+        <ul class="timeline" id="routeTimeline"></ul>
+        <div class="route-summary">
+          <div class="rs-box"><div class="k">예상 체류</div><div class="v" id="rsStay">1박 2일</div></div>
+          <div class="rs-box"><div class="k">패스 혜택</div><div class="v" id="rsBenefit">12,000원↓</div></div>
+          <div class="rs-box"><div class="k">완주 적립</div><div class="v">+5,000P</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 탭 2: QR 패스 & 로컬 쿠폰 -->
+  <section class="panel" id="panel-pass">
+    <div class="grid-2">
+      <div>
+        <div class="ticket">
+          <div class="ticket-top">
+            <div class="ticket-code">SANGJU LOOP PASS · SJ-2026-A01</div>
+            <div class="ticket-name">청년 라이딩·워케이션 패스</div>
+            <div class="ticket-pts">
+              <div>
+                <div style="font-size:12px; opacity:0.8;">적립 상주페이 포인트</div>
+                <div class="num" id="passPoints">5,000P</div>
+              </div>
+              <span class="route-badge" id="passGrade">스타터</span>
+            </div>
+          </div>
+          <div class="ticket-bottom">
+            <div class="qr-box" aria-label="패스 QR 코드">
+              <svg viewBox="0 0 84 84" width="88" height="88">
+                <rect x="2" y="2" width="24" height="24" fill="none" stroke="#0F4C4C" stroke-width="4"/>
+                <rect x="9" y="9" width="10" height="10" fill="#0F4C4C"/>
+                <rect x="58" y="2" width="24" height="24" fill="none" stroke="#0F4C4C" stroke-width="4"/>
+                <rect x="65" y="9" width="10" height="10" fill="#0F4C4C"/>
+                <rect x="2" y="58" width="24" height="24" fill="none" stroke="#0F4C4C" stroke-width="4"/>
+                <rect x="9" y="65" width="10" height="10" fill="#0F4C4C"/>
+                <rect x="34" y="6" width="6" height="6" fill="#0F4C4C"/>
+                <rect x="44" y="6" width="6" height="12" fill="#E4572E"/>
+                <rect x="34" y="18" width="10" height="6" fill="#0F4C4C"/>
+                <rect x="6" y="34" width="12" height="6" fill="#0F4C4C"/>
+                <rect x="24" y="34" width="14" height="14" fill="#E4572E"/>
+                <rect x="44" y="34" width="8" height="6" fill="#0F4C4C"/>
+                <rect x="58" y="34" width="10" height="10" fill="#0F4C4C"/>
+                <rect x="74" y="34" width="8" height="14" fill="#0F4C4C"/>
+                <rect x="34" y="56" width="8" height="12" fill="#0F4C4C"/>
+                <rect x="48" y="52" width="12" height="6" fill="#0F4C4C"/>
+                <rect x="66" y="56" width="14" height="8" fill="#E4572E"/>
+                <rect x="48" y="66" width="10" height="14" fill="#0F4C4C"/>
+                <rect x="64" y="70" width="8" height="10" fill="#0F4C4C"/>
+              </svg>
+            </div>
+            <div style="font-size:13px; line-height:1.5; opacity:0.93;">
+              <strong>가게에서 이 QR 하나만 스캔!</strong><br>
+              자전거 대여·로컬 카페·숙소 할인이 자동 적용되고 상주페이 포인트가 쌓여요.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">연결된 로컬 쿠폰 (눌러서 시연)</h2>
+        <p class="card-sub">제휴 소상공인 쿠폰을 탭하면 사용 완료와 함께 리워드가 적립돼요.</p>
+        <div class="coupon-list" id="couponList">
+          <button class="coupon" data-coupon="bike">
+            <div class="coupon-info">
+              <div class="name">상주 자전거 대여 50% 할인</div>
+              <div class="meta">경천섬·시청 앞 대여소 연동 · +1,000P</div>
+            </div>
+            <span class="coupon-badge">사용하기</span>
+          </button>
+          <button class="coupon" data-coupon="cafe">
+            <div class="coupon-info">
+              <div class="name">회상나루 로컬 카페 아메리카노</div>
+              <div class="meta">완주 스탬프 인증 시 2,000원 할인 · +1,500P</div>
+            </div>
+            <span class="coupon-badge">사용하기</span>
+          </button>
+          <button class="coupon" data-coupon="persimmon">
+            <div class="coupon-info">
+              <div class="name">상주 곶감 디저트·특산물 세트</div>
+              <div class="meta">1박 숙소 체크인 고객 3,000원 할인 · +2,000P</div>
+            </div>
+            <span class="coupon-badge">사용하기</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 탭 3: 사진만 올려도 AI 릴스/여행리포트 + 리워드 -->
+  <section class="panel" id="panel-photo">
+    <div class="grid-2">
+      <div class="card">
+        <h2 class="card-title">사진만 올려도 AI 여행 릴스 완성</h2>
+        <p class="card-sub">코스 입력이 귀찮은 청년을 위해, 상주에서 찍은 사진 3장만 올리면 AI가 지도·릴스 콘티·SNS 캡션을 자동 생성하고 공유 리워드를 드려요.</p>
+
+        <label class="upload-zone" for="photoInput">
+          <strong>📸 내 사진 3장 선택하기 (또는 찍기)</strong>
+          <span>경천섬·카페·곶감 사진 등 아무거나 1~3장 올려 보세요</span>
+          <input id="photoInput" type="file" accept="image/*" multiple>
+        </label>
+
+        <div style="margin-top:10px;">
+          <button class="btn-secondary" id="btnSamplePhotos">데모용 상주 사진 3장으로 체험하기</button>
+        </div>
+
+        <div class="photo-grid" id="photoGrid">
+          <div class="photo-slot"><span>사진 1<br>경천섬</span></div>
+          <div class="photo-slot"><span>사진 2<br>로컬 카페</span></div>
+          <div class="photo-slot"><span>사진 3<br>상주 곶감</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">AI 자동 생성 릴스·바이럴 리포트</h2>
+        <p class="card-sub">홍보 예산을 광고에 태우는 대신, 청년이 만든 콘텐츠가 상주로 다시 사람을 불러와요.</p>
+
+        <div class="reel-preview">
+          <div class="reel-head">
+            <span>REELS · 00:15 자동 편집안</span>
+            <span id="reelStatus">샘플 미리보기</span>
+          </div>
+          <h3 class="reel-title" id="reelTitle">“자전거 타고 떠난 상주 1박 2일, 이렇게 연결될 줄 몰랐어요”</h3>
+          <div class="reel-shots" id="reelShots">
+            <div class="reel-shot">0~4초 · 컷1: 경천섬 출렁다리 노을 + “여기가 상주라고?” 자막</div>
+            <div class="reel-shot">4~10초 · 컷2: 낙동강 카페 & 워케이션 작업 컷 + BGM 템포 업</div>
+            <div class="reel-shot">10~15초 · 컷3: 곶감 디저트 + QR 패스 할인 화면 & 코스 지도</div>
+          </div>
+          <p class="reel-tags" id="reelTags">#상주루프 #상주여행 #경천섬 #청년워케이션 #자전거여행</p>
+          <button class="btn-primary" id="btnClaimReel">릴스 공유하고 +3,000P 리워드 받기</button>
+        </div>
+
+        <div class="reward-pop" id="reelRewardPop">
+          상주페이 +3,000P 적립 완료! (조회수 1,000회 달성 시 추가 +2,000P)
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 탭 4: 4계절 재방문 스탬프 -->
+  <section class="panel" id="panel-stamp">
+    <div class="grid-2">
+      <div class="card">
+        <h2 class="card-title">사계절 루프 도장 깨기</h2>
+        <p class="card-sub">한 번 오면 끝나는 관광지가 아닌, 1년에 네 번 찾게 만드는 재방문 장치예요. 계절을 눌러 도장을 찍어 보세요!</p>
+        <div class="season-grid" id="seasonGrid">
+          <button class="stamp-card" data-season="spring">
+            <span class="stamp-mark">완주!</span>
+            <div class="s-name">봄 · 벚꽃 라이딩</div>
+            <div class="s-desc">경천섬·북천 벚꽃길<br>+2,000P</div>
+          </button>
+          <button class="stamp-card" data-season="summer">
+            <span class="stamp-mark">완주!</span>
+            <div class="s-name">여름 · 낙동강 물길</div>
+            <div class="s-desc">수상레저·야간 피크닉<br>+2,000P</div>
+          </button>
+          <button class="stamp-card" data-season="autumn">
+            <span class="stamp-mark">완주!</span>
+            <div class="s-name">가을 · 곶감·단풍</div>
+            <div class="s-desc">곶감마을·속리산 문장대<br>+2,000P</div>
+          </button>
+          <button class="stamp-card" data-season="winter">
+            <span class="stamp-mark">완주!</span>
+            <div class="s-name">겨울 · 불멍·카페</div>
+            <div class="s-desc">한옥 스테이·로컬 공방<br>+2,000P</div>
+          </button>
+        </div>
+
+        <div class="progress-wrap"><div class="progress-bar" id="seasonProgress"></div></div>
+        <div class="badge-box" id="badgeBox">계절 4개를 모두 모으면 ‘상주 명예 라이더’ 숙박 3만원 할인권 해제!</div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">기대 효과 & 지자체 KPI</h2>
+        <p class="card-sub">상주시·로컬 소상공인·청년이 모두 이기는 연결 구조</p>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k">체류 전환 목표</div><div class="v">당일 → 1박 2일</div></div>
+          <div class="kpi"><div class="k">연간 재방문 설계</div><div class="v">연 1회 → 연 4회</div></div>
+          <div class="kpi"><div class="k">SNS 자발 확산</div><div class="v">사진 3장 릴스</div></div>
+          <div class="kpi"><div class="k">로컬 매출 연결</div><div class="v">상주페이 QR</div></div>
+        </div>
+        <div style="margin-top:14px; font-size:13.5px; color:var(--ink-2); line-height:1.58;">
+          <strong>30초 발표 핵심</strong><br>
+          “청년은 상주에 볼 게 없어서 안 오는 게 아닙니다.
+          이동·체류·공유·재방문이 끊겨 있었을 뿐입니다.
+          <strong>상주 루프</strong>는 AI로 이 네 가지를 하나의 패스로 이어,
+          사진 3장만 올려도 상주의 이야기가 퍼지고 다시 찾게 만듭니다.”
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <a class="bottom-link" href="prompt:상주 루프 미니앱 내용을 바탕으로 발표용 5장 슬라이드 대본을 만들어줘">이 앱 기준으로 발표 대본 받기</a>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ROUTES = {
+  "1n2d-healing-clear": {
+    title: "낙동강 감성 1박 2일 루프",
+    sub: "경천섬 노을·뷰 카페·한옥 스테이를 연결한 체류형 힐링 코스",
+    banner: "맑음 · 경천섬~회상나루 자전거길 라이딩 최적",
+    cold: false,
+    stay: "1박 2일",
+    benefit: "12,000원↓",
+    items: [
+      ["1일차 11:00", "상주역/버스터미널 자전거 픽업", "QR 패스 스캔으로 대여 50% 할인 + 짐 숙소 무료 배송", "패스 연동", false],
+      ["1일차 14:00", "경천섬·회상나루 라이딩", "강변 포토 스팟 3곳 자동 안내, 완주 스탬프 적립", "11km 코스", false],
+      ["1일차 17:00", "로컬 리버뷰 카페 워케이션", "콘센트·와이파이 검증 카페 매칭 + 아메리카노 할인", "체류 핵심", false],
+      ["2일차 10:00", "상주 곶감 디저트·한옥 체크아웃", "체크아웃 후 사진 3장 올려 AI 릴스 생성(+3,000P)", "바이럴 연결", false]
+    ]
+  },
+  "1n2d-active-clear": {
+    title: "낙동강 종주 액티비티 1박 2일",
+    sub: "청년 라이더·크루를 겨냥한 도전형 자전거+숙박 코스",
+    banner: "맑음 · 강변 맞바람 약함, 장거리 라이딩 추천",
+    cold: false,
+    stay: "1박 2일",
+    benefit: "15,000원↓",
+    items: [
+      ["1일차 10:00", "상주보 출발 · 자전거 패스 인증", "전기자전거·로드 선택, 급수·정비소 실시간 안내", "패스 연동", false],
+      ["1일차 13:30", "낙동강변 로컬 식당 점심", "프랜차이즈 대신 웨이팅 없는 현지 맛집 자동 추천", "소상공인 매칭", false],
+      ["1일차 16:30", "경천섬~속리산 진입 코스 완주", "고저차·체력에 맞춰 AI가 휴식 지점 자동 조정", "32km 코스", false],
+      ["2일차 09:30", "리커버리 카페 & 릴스 리워드", "기록 지도+사진 3장 자동 릴스 공유 시 +3,000P", "재방문 유도", false]
+    ]
+  },
+  "1n2d-local-clear": {
+    title: "곶감·스마트팜 로컬 1박 2일",
+    sub: "체험과 여행을 섞어 상주와 ‘단골 관계’를 만드는 코스",
+    banner: "맑음 · 야외 농가 체험 및 마을 투어 적합",
+    cold: false,
+    stay: "1박 2일",
+    benefit: "14,000원↓",
+    items: [
+      ["1일차 11:00", "상주 곶감마을·농가 체험", "오전 2시간 수확·디저트 만들기 → 숙박 할인권 지급", "로컬 연결", false],
+      ["1일차 15:00", "남장사·고즈넉한 시골길 산책", "AI 도슨트 오디오가 상주 이야기 1분 요약", "감성 코스", false],
+      ["1일차 18:30", "빈집 리모델링 로컬 스테이", "청년 호스트와 저녁 모임, 상주페이 쿠폰 사용", "체류 전환", false],
+      ["2일차 11:00", "디지털 단골 구독 & 릴스 공유", "내 곶감나무 수확 알림 구독 시 재방문 쿠폰 발급", "단골 재방문", false]
+    ]
+  },
+  "day-healing-clear": {
+    title: "상주 감성 당일치기 루프",
+    sub: "주말 가볍게 다녀오고 릴스로 남기는 반나절~하루 코스",
+    banner: "맑음 · 당일 자전거 2시간 + 카페 워케이션 최적",
+    cold: false,
+    stay: "당일치기",
+    benefit: "6,000원↓",
+    items: [
+      ["11:30", "자전거 대여 & 경천섬 출렁다리", "패스 QR 인증으로 1분 출발, 사진 명소 알림", "패스 연동", false],
+      ["13:30", "로컬 카페 브런치·작업", "2시간 여유 워케이션, 디저트 쿠폰 적용", "체류 확장", false],
+      ["16:00", "회상나루 노을 컷 & AI 릴스", "사진 3장만 올리면 15초 릴스+상주페이 적립", "바이럴 연결", false]
+    ]
+  },
+  "day-active-clear": {
+    title: "낙동강 스피드 당일 라이딩",
+    sub: "가볍고 알차게 강변을 달리는 액티비티 코스",
+    banner: "맑음 · 강변 라이딩 평균 속도 쾌적",
+    cold: false,
+    stay: "당일치기",
+    benefit: "7,000원↓",
+    items: [
+      ["10:30", "상주보 자전거 패스 체크인", "실시간 바람·코스 난이도 브리핑", "패스 연동", false],
+      ["13:00", "로컬 맛집 & 수분 보충 카페", "동선 내 제휴 가게 자동 매칭", "소상공인 매칭", false],
+      ["15:30", "완주 스탬프 & 릴스 업로드", "다음 계절 챌린지 할인권 자동 발송", "재방문 유도", false]
+    ]
+  },
+  "day-local-clear": {
+    title: "상주 곶감·시장 당일 미식 루프",
+    sub: "자전거+전통시장+디저트를 묶은 로컬 맛 여행",
+    banner: "맑음 · 전통시장·야외 산책 추천",
+    cold: false,
+    stay: "당일치기",
+    benefit: "8,000원↓",
+    items: [
+      ["11:00", "상주 중앙시장 로컬 먹거리", "청년 취향 숨은 분식·디저트 3곳 큐레이션", "로컬 소비", false],
+      ["14:00", "곶감 체험·공방 원데이 클래스", "상주페이 결제 시 즉시 캐시백 연동", "체험 연결", false],
+      ["16:30", "사진 3장 AI 릴스 & 쿠폰 수령", "공유 시 특산물 온라인 할인권 지급", "온라인 재방문", false]
+    ]
+  }
+};
+
+const state = {
+  stay: "1n2d",
+  vibe: "healing",
+  weather: "clear"
+};
+
+const STORAGE_PREFIX = "sjloop_";
+const DEFAULT_POINTS = 5000;
+
+function getSaved(key, fallback) {
+  try {
+    const v = localStorage.getItem(STORAGE_PREFIX + key);
+    return v === null ? fallback : JSON.parse(v);
+  } catch { return fallback; }
+}
+
+function setSaved(key, val) {
+  try { localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(val)); } catch {}
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+function calcPoints() {
+  let pts = DEFAULT_POINTS;
+  if (getSaved("coupon_bike", false)) pts += 1000;
+  if (getSaved("coupon_cafe", false)) pts += 1500;
+  if (getSaved("coupon_persimmon", false)) pts += 2000;
+  if (getSaved("reel_claimed", false)) pts += 3000;
+  ["spring", "summer", "autumn", "winter"].forEach(s => {
+    if (getSaved("season_" + s, false)) pts += 2000;
+  });
+  return pts;
+}
+
+function syncUI() {
+  const pts = calcPoints();
+  const formatted = pts.toLocaleString("ko-KR") + "P";
+  document.getElementById("heroPoints").textContent = formatted;
+  document.getElementById("passPoints").textContent = formatted;
+
+  const coupons = ["bike", "cafe", "persimmon"];
+  let usedCount = 0;
+  coupons.forEach(c => {
+    const used = getSaved("coupon_" + c, false);
+    if (used) usedCount++;
+    const el = document.querySelector(`.coupon[data-coupon="${c}"]`);
+    if (el) {
+      el.classList.toggle("used", used);
+      el.querySelector(".coupon-badge").textContent = used ? "사용 완료" : "사용하기";
+    }
+  });
+  document.getElementById("heroCoupons").textContent = `${usedCount} / 3`;
+
+  const seasons = ["spring", "summer", "autumn", "winter"];
+  let doneCount = 0;
+  seasons.forEach(s => {
+    const done = getSaved("season_" + s, false);
+    if (done) doneCount++;
+    const el = document.querySelector(`.stamp-card[data-season="${s}"]`);
+    if (el) el.classList.toggle("done", done);
+  });
+  document.getElementById("heroSeasons").textContent = `${doneCount} / 4`;
+  document.getElementById("heroBadge").textContent = doneCount === 4 ? "상주 명예 라이더" : `명예 라이더 ${doneCount}/4`;
+  document.getElementById("passGrade").textContent = doneCount === 4 ? "명예 라이더" : (pts >= 10000 ? "로컬 서포터" : "스타터");
+  document.getElementById("seasonProgress").style.width = `${(doneCount / 4) * 100}%`;
+
+  const badgeBox = document.getElementById("badgeBox");
+  if (doneCount === 4) {
+    badgeBox.classList.add("unlocked");
+    badgeBox.textContent = "축하합니다! ‘상주 명예 라이더’ 해제 · 숙박 3만원 할인권 발급!";
+  } else {
+    badgeBox.classList.remove("unlocked");
+    badgeBox.textContent = `계절 ${4 - doneCount}개 더 모으면 ‘상주 명예 라이더’ 숙박 3만원 할인권 해제!`;
+  }
+
+  const reelClaimed = getSaved("reel_claimed", false);
+  const reelBtn = document.getElementById("btnClaimReel");
+  const reelPop = document.getElementById("reelRewardPop");
+  if (reelClaimed) {
+    reelBtn.textContent = "리워드 적립 완료! (+3,000P)";
+    reelPop.classList.add("show");
+  } else {
+    reelBtn.textContent = "릴스 공유하고 +3,000P 리워드 받기";
+    reelPop.classList.remove("show");
+  }
+}
+
+function renderRoute() {
+  const key = `${state.stay}-${state.vibe}-clear`;
+  const base = ROUTES[key] || ROUTES["1n2d-healing-clear"];
+  const isCold = state.weather === "cold";
+
+  const banner = document.getElementById("weatherBanner");
+  banner.classList.toggle("cold", isCold);
+  document.getElementById("weatherText").textContent = isCold
+    ? "한파·비 감지 → AI가 실내 카페·박물관·공방 코스로 자동 교체했어요"
+    : base.banner;
+
+  document.getElementById("routeTitle").textContent = isCold
+    ? base.title + " (실내 전환)"
+    : base.title;
+  document.getElementById("routeSub").textContent = base.sub;
+  document.getElementById("rsStay").textContent = base.stay;
+  document.getElementById("rsBenefit").textContent = base.benefit;
+
+  const list = document.getElementById("routeTimeline");
+  list.innerHTML = "";
+  const items = base.items.map((it, idx) => {
+    if (isCold && idx === 1) {
+      return [it[0], "상주박물관·실내 로컬 공방 클래스", "야외 라이딩 대신 따뜻한 실내 체험·곶감 티타임으로 자동 교체!", "AI 날씨 교체", true];
+    }
+    return it;
+  });
+
+  items.forEach((it, idx) => {
+    const li = document.createElement("li");
+    li.className = "t-item" + (it[4] ? " swapped" : "");
+    li.innerHTML = `
+      <div class="t-dot">${idx + 1}</div>
+      <div class="t-time">${it[0]}</div>
+      <div class="t-place">${it[1]}</div>
+      <p class="t-desc">${it[2]}</p>
+      <span class="t-tag">${it[3]}</span>
+    `;
+    list.appendChild(li);
+  });
+}
+
+// 탭 전환
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// 칩 선택
+document.querySelectorAll(".chips").forEach(group => {
+  group.addEventListener("click", e => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    group.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+    chip.classList.add("selected");
+    state[group.dataset.group] = chip.dataset.val;
+    renderRoute();
+  });
+});
+
+document.getElementById("btnGenRoute").addEventListener("click", () => {
+  renderRoute();
+  showToast("AI 맞춤 상주 루트가 업데이트됐어요!");
+});
+
+// 쿠폰 클릭
+document.querySelectorAll(".coupon").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const id = btn.dataset.coupon;
+    const next = !getSaved("coupon_" + id, false);
+    setSaved("coupon_" + id, next);
+    syncUI();
+    showToast(next ? "QR 쿠폰 사용 완료! 리워드가 쌓였어요" : "쿠폰 사용을 되돌렸어요");
+  });
+});
+
+// 사진 3장 업로드 -> AI 릴스 생성 시뮬레이션
+function makeSampleSvg(bg, fg, label, sub) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 400'>
+    <defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+      <stop offset='0%' stop-color='${bg}'/><stop offset='100%' stop-color='${fg}'/>
+    </linearGradient></defs>
+    <rect width='300' height='400' fill='url(#g)'/>
+    <circle cx='220' cy='95' r='44' fill='rgba(255,255,255,0.2)'/>
+    <path d='M0 290 Q90 230 180 280 T300 250 L300 400 L0 400 Z' fill='rgba(0,0,0,0.22)'/>
+    <text x='24' y='330' fill='white' font-size='28' font-weight='800' font-family='sans-serif'>${label}</text>
+    <text x='24' y='360' fill='rgba(255,255,255,0.85)' font-size='16' font-family='sans-serif'>${sub}</text>
+  </svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+function updateReelText(count, mode) {
+  document.getElementById("reelStatus").textContent = mode === "sample" ? "AI 데모 생성 완료" : `사진 ${count}장 분석 완료`;
+  document.getElementById("reelTitle").textContent = mode === "sample"
+    ? "“자전거 타고 떠난 상주 1박 2일, 사진 3장이 릴스가 됐어요”"
+    : `“오늘 내가 찍은 상주 사진 ${count}장 · AI가 만든 나만의 루프 릴스”`;
+  document.getElementById("reelShots").innerHTML = `
+    <div class="reel-shot">0~4초 · 컷1: 첫 사진 줌인 + “여기서 시작된 상주 루프” 자막</div>
+    <div class="reel-shot">4~10초 · 컷2: 동선 지도 오버레이 + 로컬 카페·스팟 태그 자동 연결</div>
+    <div class="reel-shot">10~15초 · 컷3: 마지막 사진 + 상주페이 할인 링크 자동 삽입</div>
+  `;
+}
+
+document.getElementById("photoInput").addEventListener("change", e => {
+  const files = Array.from(e.target.files || []).slice(0, 3);
+  if (!files.length) return;
+  const slots = document.querySelectorAll("#photoGrid .photo-slot");
+  files.forEach((file, i) => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      if (slots[i]) slots[i].innerHTML = `<img src="${ev.target.result}" alt="업로드 사진 ${i + 1}">`;
+    };
+    reader.readAsDataURL(file);
+  });
+  updateReelText(files.length, "user");
+  showToast(`사진 ${files.length}장으로 AI 릴스 콘티 완성!`);
+});
+
+document.getElementById("btnSamplePhotos").addEventListener("click", () => {
+  const slots = document.querySelectorAll("#photoGrid .photo-slot");
+  const samples = [
+    makeSampleSvg("#0F4C4C", "#2B8A9E", "경천섬", "노을 자전거길"),
+    makeSampleSvg("#4A3728", "#9B6B43", "리버뷰 카페", "워케이션 타임"),
+    makeSampleSvg("#B83B1D", "#F08C4B", "상주 곶감", "로컬 디저트")
+  ];
+  samples.forEach((src, i) => {
+    slots[i].innerHTML = `<img src="${src}" alt="상주 데모 사진 ${i + 1}">`;
+  });
+  updateReelText(3, "sample");
+  showToast("데모 사진 3장으로 AI 릴스를 만들었어요!");
+});
+
+document.getElementById("btnClaimReel").addEventListener("click", () => {
+  const next = !getSaved("reel_claimed", false);
+  setSaved("reel_claimed", next);
+  syncUI();
+  showToast(next ? "릴스 공유 완료! 상주페이 +3,000P 적립!" : "리워드 시연을 초기화했어요");
+});
+
+// 4계절 스탬프
+document.querySelectorAll(".stamp-card").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const s = btn.dataset.season;
+    const next = !getSaved("season_" + s, false);
+    setSaved("season_" + s, next);
+    syncUI();
+    showToast(next ? "계절 스탬프 완주! +2,000P 적립!" : "스탬프를 취소했어요");
+  });
+});
+
+renderRoute();
+syncUI();
+</script>
+</body>
+</html>
